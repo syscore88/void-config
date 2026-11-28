@@ -564,7 +564,7 @@ if command -v flatpak &>/dev/null; then
         com.github.tchx84.Flatseal \
         it.mijorus.gearlever \
         io.github.Faugus.faugus-launcher \
-        com.ylsoftware.qmmp.Qmmp \
+        org.atheme.audacious \
         org.soundconverter.SoundConverter \
         ai.opencode.opencode \
         org.freedesktop.Platform.VulkanLayer.lsfgvk//24.08 \
