@@ -333,33 +333,10 @@ TO_REMOVE=(
     epiphany decibels rhythmbox showtime cosmic-player
     gnome-calendar gnome-clocks gnome-music gnome-user-docs
     gnome-contacts gnome-maps gnome-weather evolution
-    evolution-ews evolution-data-server kwalletmanager
+    evolution-ews kwalletmanager
     elisa dragon transmission-gtk exaile mpv juk yelp
     totem pragha transmission-qt
 )
-PROTECTED_PKGS=(
-    plasma-desktop plasma-workspace gnome-shell gnome-session gdm
-    plasma-login-manager NetworkManager sudo cosmic-session
-)
-TO_REMOVE_RE="^($(IFS='|'; echo "${TO_REMOVE[*]}"))\$"
-for meta in gnome gnome-apps gnome-core kde5 kde5-baseapps kde-plasma xfce4 mate cinnamon; do
-    pkg_installed "$meta" || continue
-    mapfile -t META_DEPS < <(
-        xbps-query -x "$meta" 2>/dev/null \
-        | sed -E 's/[<>=].*//' \
-        | grep -Ev "$TO_REMOVE_RE" \
-        | sort -u || true
-    )
-    for dep in "${META_DEPS[@]}"; do
-        pkg_installed "$dep" && sudo xbps-pkgdb -m manual "$dep" || true
-    done
-    sudo xbps-remove -y "$meta" 2>/dev/null || true
-done
-for pkg in "${PROTECTED_PKGS[@]}"; do
-    if pkg_installed "$pkg"; then
-        sudo xbps-pkgdb -m manual "$pkg" || true
-    fi
-done
 
 REMOVE_LIST=()
 for pkg in "${TO_REMOVE[@]}"; do
@@ -388,12 +365,7 @@ if [ "${#REMOVE_LIST[@]}" -gt 0 ]; then
     fi
 fi
 
-ORPHAN_SIM="$(sudo xbps-remove -on 2>&1 || true)"
-if grep -qwE "$(IFS='|'; echo "${PROTECTED_PKGS[*]}")" <<< "$ORPHAN_SIM"; then
-    log_quiet "Pominięto usuwanie osieroconych pakietów (objęłoby pakiety pulpitu)." "Skipped orphan removal (it would affect desktop packages)."
-else
-    sudo xbps-remove -Ooy || log_quiet "Nie udało się usunąć osieroconych pakietów." "Orphan package removal failed."
-fi
+sudo xbps-remove -Ooy || log_quiet "Nie udało się usunąć osieroconych pakietów." "Orphan package removal failed."
 
 if pkg_installed plasma-desktop || pkg_installed plasma-workspace; then
     mkdir -p ~/.config
