@@ -1008,6 +1008,11 @@ fi
 sudo mkdir -p /etc/cron.weekly
 printf '#!/bin/sh\nfstrim -Av >/dev/null 2>&1\n' | sudo tee /etc/cron.weekly/fstrim > /dev/null
 sudo chmod 755 /etc/cron.weekly/fstrim
+if command -v xlocate &>/dev/null; then
+    xlocate -S || log_quiet "Nie udało się pobrać bazy xlocate." "Failed to download the xlocate database."
+    printf '#!/bin/sh\nchpst -u %s env HOME=%s xlocate -S >/dev/null 2>&1\n' "$CURRENT_USER" "$HOME" | sudo tee /etc/cron.weekly/xlocate > /dev/null
+    sudo chmod 755 /etc/cron.weekly/xlocate
+fi
 enable_service snooze-weekly
 
 sudo mkdir -p /etc/modprobe.d
@@ -1169,6 +1174,23 @@ if command -v zsh &>/dev/null; then
                 echo "source $plugin_file" >> ~/.zshrc
             fi
         done
+
+        mkdir -p ~/.config
+        cat > ~/.config/command-not-found.zsh << 'CNFEOF'
+command_not_found_handler() {
+    print -u2 -- "zsh: command not found: $1"
+    local pkgs
+    pkgs=$(xlocate -F "bin/$1" 2>/dev/null | awk -v c="$1" '{n=split($2,a,"/"); if (a[n]==c) print "  " $1}' | sort -u)
+    [[ -n $pkgs ]] && print -u2 -- "$pkgs"
+    return 127
+}
+CNFEOF
+        if ! grep -q "command-not-found.zsh" ~/.zshrc; then
+            {
+                echo ""
+                echo "source ~/.config/command-not-found.zsh"
+            } >> ~/.zshrc
+        fi
     fi
 fi
 
